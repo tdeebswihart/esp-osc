@@ -24,8 +24,6 @@ typedef struct {
   uint8_t data[ESP_OSC_MAX_PACKET_SIZE];
 } esp_osc_packet_t;
 
-static QueueHandle_t rx_queue = NULL;
-
 
 static void esp_osc_receive_task(void *arg) {
   esp_osc_client_t *client = (esp_osc_client_t *)arg;
@@ -51,7 +49,7 @@ static void esp_osc_receive_task(void *arg) {
         memcpy(packet.data, client->rbuf, ret);
 
         // queue packet
-        if (xQueueSend(rx_queue, &packet, 10) != pdTRUE) {
+        if (xQueueSend(client->queue, &packet, 10) != pdTRUE) {
           ESP_LOGW(TAG, "RX queue full, dropping packet");
         }
       } else {
@@ -115,9 +113,13 @@ bool esp_osc_init(esp_osc_client_t *client, uint16_t buf_len, uint16_t port) {
     }
   }
 
-  // create RX queue
-  rx_queue = xQueueCreate(ESP_OSC_QUEUE_LENGTH, sizeof(esp_osc_packet_t));
-  if (rx_queue == NULL) {
+  // create RX queue (per client, so several clients can coexist)
+  if (client->queue != NULL) {
+    xQueueReset(client->queue);
+  } else {
+    client->queue = xQueueCreate(ESP_OSC_QUEUE_LENGTH, sizeof(esp_osc_packet_t));
+  }
+  if (client->queue == NULL) {
     ESP_LOGE(TAG, "failed to create RX queue");
     return false;
   }
@@ -178,7 +180,7 @@ bool esp_osc_receive(esp_osc_client_t *client, esp_osc_callback_t callback) {
     esp_osc_packet_t packet;
 
     // receive message from queue
-    if (xQueueReceive(rx_queue, &packet, portMAX_DELAY) != pdTRUE) {
+    if (xQueueReceive(client->queue, &packet, portMAX_DELAY) != pdTRUE) {
       ESP_LOGI(TAG, "DEQUEUE error len=%u", (unsigned)packet.len);
       return false;
     } else {

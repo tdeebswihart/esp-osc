@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
 #include <lwip/netdb.h>
 #include <tinyosc.h>
 
@@ -15,6 +17,7 @@ typedef struct {
   char *rbuf;
   size_t len;
   int socket;
+  QueueHandle_t queue;
 } esp_osc_client_t;
 
 typedef struct {
