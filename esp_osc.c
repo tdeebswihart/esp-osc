@@ -24,9 +24,8 @@ typedef struct {
   uint8_t data[ESP_OSC_MAX_PACKET_SIZE];
 } esp_osc_packet_t;
 
-
-static void esp_osc_receive_task(void *arg) {
-  esp_osc_client_t *client = (esp_osc_client_t *)arg;
+static void esp_osc_receive_task(void* arg) {
+  esp_osc_client_t* client = (esp_osc_client_t*)arg;
 
   for (;;) {
     // receive message
@@ -35,7 +34,7 @@ static void esp_osc_receive_task(void *arg) {
     // ESP_LOGI(TAG, "RX len=%d", (int)ret);
     if (ret < 0) {
       int err = errno;  // Save it immediately
-        // ESP_LOGE(TAG, "recvfrom() failed: errno=%d (%s)", err, strerror(err));
+                        // ESP_LOGE(TAG, "recvfrom() failed: errno=%d (%s)", err, strerror(err));
       if (err != EAGAIN && err != EWOULDBLOCK) {
         ESP_LOGE(TAG, "recvfrom() failed: errno=%d (%s)", err, strerror(err));
       }
@@ -59,8 +58,7 @@ static void esp_osc_receive_task(void *arg) {
   }
 }
 
-
-bool esp_osc_init(esp_osc_client_t *client, uint16_t buf_len, uint16_t port) {
+bool esp_osc_init(esp_osc_client_t* client, uint16_t buf_len, uint16_t port) {
   // free existing memory
   if (client->sbuf != NULL) {
     free(client->sbuf);
@@ -94,11 +92,10 @@ bool esp_osc_init(esp_osc_client_t *client, uint16_t buf_len, uint16_t port) {
   setsockopt(client->socket, SOL_SOCKET, SO_BROADCAST, &opt, sizeof(opt));
   // Set UDP receive buffer to 8KB
   int rcvbuf = 8192;
-  if (setsockopt(client->socket, SOL_SOCKET, SO_RCVBUF,
-                &rcvbuf, sizeof(rcvbuf)) < 0) {
-      ESP_LOGE(TAG, "SO_RCVBUF failed: errno=%d", errno);
+  if (setsockopt(client->socket, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf)) < 0) {
+    ESP_LOGE(TAG, "SO_RCVBUF failed: errno=%d", errno);
   } else {
-      ESP_LOGI(TAG, "UDP receive buffer set to %d bytes", rcvbuf);
+    ESP_LOGI(TAG, "UDP receive buffer set to %d bytes", rcvbuf);
   }
 
   // bind socket if port is available
@@ -107,7 +104,7 @@ bool esp_osc_init(esp_osc_client_t *client, uint16_t buf_len, uint16_t port) {
     addr.sin_addr.s_addr = inet_addr("0.0.0.0");
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
-    if (bind(client->socket, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    if (bind(client->socket, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
       ESP_LOGE(TAG, "failed to bind socket (%d)", errno);
       return false;
     }
@@ -133,8 +130,7 @@ bool esp_osc_init(esp_osc_client_t *client, uint16_t buf_len, uint16_t port) {
   return true;
 }
 
-
-esp_osc_target_t esp_osc_target(const char *address, uint16_t port) {
+esp_osc_target_t esp_osc_target(const char* address, uint16_t port) {
   // prepare target
   esp_osc_target_t target = {0};
   target.addr.sin_addr.s_addr = inet_addr(address);
@@ -144,8 +140,7 @@ esp_osc_target_t esp_osc_target(const char *address, uint16_t port) {
   return target;
 }
 
-
-bool esp_osc_send(esp_osc_client_t *client, esp_osc_target_t *target, const char *topic, const char *format, ...) {
+bool esp_osc_send(esp_osc_client_t* client, esp_osc_target_t* target, const char* topic, const char* format, ...) {
   // send message
   va_list args;
   va_start(args, format);
@@ -155,14 +150,13 @@ bool esp_osc_send(esp_osc_client_t *client, esp_osc_target_t *target, const char
   return ret;
 }
 
-
-bool esp_osc_send_v(esp_osc_client_t *client, esp_osc_target_t *target, const char *topic, const char *format,
+bool esp_osc_send_v(esp_osc_client_t* client, esp_osc_target_t* target, const char* topic, const char* format,
                     va_list args) {
   // prepare message
-  uint32_t length = tosc_vwrite((char *)client->sbuf, client->len, topic, format, args);
+  uint32_t length = tosc_vwrite((char*)client->sbuf, client->len, topic, format, args);
 
   // send message
-  if (sendto(client->socket, client->sbuf, length, 0, (struct sockaddr *)&target->addr, sizeof(target->addr)) < 0) {
+  if (sendto(client->socket, client->sbuf, length, 0, (struct sockaddr*)&target->addr, sizeof(target->addr)) < 0) {
     int err = errno;  // Save it immediately
     ESP_LOGE(TAG, "sendto() failed: errno=%d (%s)", err, strerror(err));
     return false;
@@ -171,8 +165,7 @@ bool esp_osc_send_v(esp_osc_client_t *client, esp_osc_target_t *target, const ch
   return true;
 }
 
-
-bool esp_osc_receive(esp_osc_client_t *client, esp_osc_callback_t callback) {
+bool esp_osc_receive(esp_osc_client_t* client, esp_osc_callback_t callback) {
   // prepare values
   esp_osc_value_t values[32];
 
@@ -188,21 +181,21 @@ bool esp_osc_receive(esp_osc_client_t *client, esp_osc_callback_t callback) {
     }
 
     // check bundle
-    if (tosc_isBundle((char *)packet.data)) {
+    if (tosc_isBundle((char*)packet.data)) {
       ESP_LOGE(TAG, "discard unsupported bundle");
       continue;
     }
 
     // parse message
     tosc_message msg = {0};
-    int res = tosc_parseMessage(&msg, (char *)packet.data, packet.len);
+    int res = tosc_parseMessage(&msg, (char*)packet.data, packet.len);
     if (res < 0) {
       ESP_LOGE(TAG, "failed to parse message (%d)", res);
       continue;
     }
 
     // get format
-    char *fmt = tosc_getFormat(&msg);
+    char* fmt = tosc_getFormat(&msg);
 
     // get size
     size_t size = strlen(fmt);

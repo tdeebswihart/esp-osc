@@ -35,7 +35,7 @@ static void sender() {
   }
 }
 
-static bool callback(const char *topic, const char *format, esp_osc_value_t *values) {
+static bool callback(const char* topic, const char* format, esp_osc_value_t* values) {
   // log message
   ESP_LOGI(TAG, "got message: %s (%s)", topic, format);
   for (size_t i = 0; i < strlen(format); i++) {
@@ -81,7 +81,7 @@ static void restarter() {
   }
 }
 
-static void handler(void *arg, esp_event_base_t base, int32_t id, void *data) {
+static void handler(void* arg, esp_event_base_t base, int32_t id, void* data) {
   if (base == WIFI_EVENT) {
     switch (id) {
       case WIFI_EVENT_STA_START:
@@ -144,7 +144,7 @@ void app_main() {
   esp_osc_init(&client, 1024, 9000);
 
   // create tasks
-  xTaskCreatePinnedToCore(sender, "sender", 4096, NULL, 10, NULL, 1);
-  xTaskCreatePinnedToCore(receiver, "receiver", 4096, NULL, 10, NULL, 1);
-  xTaskCreatePinnedToCore(restarter, "restarter", 4096, NULL, 10, NULL, 1);
+  xTaskCreatePinnedToCore(sender, "sender", 4096, NULL, 10, NULL, APP_CPU_NUM);
+  xTaskCreatePinnedToCore(receiver, "receiver", 4096, NULL, 10, NULL, APP_CPU_NUM);
+  xTaskCreatePinnedToCore(restarter, "restarter", 4096, NULL, 10, NULL, APP_CPU_NUM);
 }
